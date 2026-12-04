@@ -1,0 +1,7 @@
+---
+title: "p8105_hw6_nw2614"
+author: "Natasha Woon"
+date: "2026-12-04"
+output: github_document
+---
+

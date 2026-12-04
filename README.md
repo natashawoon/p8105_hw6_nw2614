@@ -1,1 +1,1 @@
-# p8105_hw6_nw2614
+This is homework 6 for p8105.
