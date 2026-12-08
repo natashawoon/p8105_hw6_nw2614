@@ -5,3 +5,51 @@ date: "2026-12-04"
 output: github_document
 ---
 
+
+```{r setup, message = F}
+library(tidyverse)
+library(p8105.datasets)
+library(modelr)
+
+theme_set(theme_minimal(base_size = 12))
+
+set.seed(1)
+```
+
+# Problem 1
+
+**Reading In Data** 
+
+```{r}
+homicide_df =
+  read_csv("data/homicide-data.csv",
+           na = c("", "NA", "Unknown"))
+```
+
+**Cleaning and Tidying Data**
+```{r}
+homicide_df =
+  homicide_df |>
+  mutate(
+    state = recode(state, "wI" = "WI"),
+    city_state = str_c(city, state, sep = ", "),
+    resolved = as.numeric(disposition == "Closed by arrest"),
+    victim_age = as.numeric(victim_age)
+  ) |>
+  filter(
+    !city_state %in% c("Dallas, TX", "Phoenix, AZ",
+                       "Kansas City, MO", "Tulsa, AL"),
+    victim_race %in% c("White", "Black"),
+    victim_sex %in% c("Female", "Male")
+  ) |>
+  mutate(
+    victim_sex = fct_relevel(victim_sex, "Female"),
+    victim_race = fct_relevel(victim_race, "White")
+  ) |>
+  drop_na(resolved, victim_age, victim_sex, victim_race)
+```
+
+After cleaning the dataset based on the instructions and excluding observations with missing regression variables, the analysis includes 39,362 homicides across 47 cities. Homicides were classified as resolved if the case was closed by arrest and unresolved otherwise. Female victims were selected as the reference category for sex, while White victims were selected as the reference category for race.
+
+
+
