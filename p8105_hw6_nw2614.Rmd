@@ -295,10 +295,10 @@ colSums(is.na(birthweight_df))
 
 The dataset contains 4,342 observations with no missing values. Upon viewing the data, the baby's sex, father's race, mother's race, and the presence of malformations were converted from numeric variables to factors with descriptive labels. The rest of the variables were kept as numeric variables.
 
-**Proposed Regression Models**
+**Proposed Regression Model**
 I selected predictors based on hypothesized relationships between infant and maternal characteristics and resulting birthweight. These variables included `bhead`, `blength`, `gaweeks`, `babysex`, `smoken` and `wtgain`. 
 
-I hypothesized that head circumference and length at birth would be associated weith birthweight, as both are measurements of infant size. I also included gestational age to account for the duration of fetal growth. Infant sex was included to account for potential differences in birthweight between male and female infants. Additionally, I was also interested in maternal characteristics. Thus, maternal smoking and maternal weight gain during pregnancy were included because these characteristics may influence fetal growth. 
+I hypothesized that head circumference and length at birth would be associated with birthweight, as both are measurements of infant size. I also included gestational age to account for the duration of fetal growth. Infant sex was included to account for potential differences in birthweight between male and female infants. Additionally, I was also interested in maternal characteristics. Thus, maternal smoking and maternal weight gain during pregnancy were included because these characteristics may influence fetal growth. 
 
 Based on these hypothesized relationships, I constructed an additive linear regression model"
 
@@ -315,7 +315,7 @@ birthweight_fit |>
   knitr::kable(digits = 3)
 ```
 
-Looking at the results of the model, all six predictors were statistically associated with birthweight after adjusting for the other variables in the motel. 
+Looking at the results of the model, all six predictors were statistically significantly associated with birthweight after adjusting for the other variables in the model. 
 
 Head circumference, length at birth, gestational age, female infant sex, and maternal weight gain during pregnancy were positively associated with birthweight, while maternal smoking during pregnancy was negatively associated with birthweight. I decided to retain all six hypothesized predictors in my proposed model for further analysis.
 
@@ -335,5 +335,86 @@ birthweight_df |>
   )
 ```
 
+Most residuals are centered around zero, particularly for fitted birthweights between 2,500 and 3,500 grams. However, several large positive residuals are observed at lower fitted birthweights, indicating that the model underestimates birthweight for some infants. This suggests that the model has limitations in predicting birthweight at the extremes.
+
+**Cross-Validation and Comparing with Other Models**
+I then compared my proposed regression model to two other regression models. The first model included length at birth and gestational age as predictors, while the second model included head circumference, length at birth, infant sex, and all interactions between these three predictors, including the three-way interaction. 
+
+```{r}
+set.seed(1)
+
+cv_df =
+  crossv_mc(birthweight_df, 100, test = 0.2) |>
+  mutate(
+    train = map(train, as_tibble),
+    test = map(test, as_tibble)
+  )
+```
+
+Using these training and testing datasets, I fitted the three regression models on each training dataset and calculated their respective root mean squared errors (RMSE) on each testing dataset.
 
 
+```{r}
+cv_df =
+  cv_df |>
+  mutate(
+    proposed_mod = map(train, \(df) lm(
+      bwt ~ bhead + blength + gaweeks +
+        babysex + smoken + wtgain, data = df)),
+    length_age_mod = map(train, \(df) lm(
+      bwt ~ blength + gaweeks, data = df)),
+    interaction_mod = map(train, \(df) lm(
+      bwt ~ bhead * blength * babysex, data = df))
+  ) |>
+  mutate(
+    rmse_proposed = map2_dbl(proposed_mod, test, rmse),
+    rmse_length_age = map2_dbl(length_age_mod, test, rmse),
+    rmse_interaction = map2_dbl(interaction_mod, test, rmse)
+  )
+```
+
+```{r}
+cv_results_df =
+  cv_df |>
+  select(starts_with("rmse")) |>
+  pivot_longer(
+    everything(),
+    names_to = "model",
+    values_to = "rmse",
+    names_prefix = "rmse_"
+  ) |>
+  mutate(model = fct_inorder(model))
+```
+
+**Plot to visualize**
+
+```{r}
+cv_results_df |>
+  ggplot(aes(x = model, y = rmse, fill = model)) +
+  geom_violin(alpha = 0.6) +
+  geom_boxplot(width = 0.15, outlier.shape = NA) +
+  scale_x_discrete(
+    labels = c(
+      "Proposed model",
+      "Length + gestational age",
+      "Interaction model"
+    )
+  ) +
+  labs(
+    title = "Cross-validated Prediction Error",
+    x = "Regression model",
+    y = "RMSE (grams)"
+  ) +
+  theme(legend.position = "none")
+```
+
+```{r}
+cv_results_df |>
+  group_by(model) |>
+  summarize(mean_rmse = mean(rmse)) |>
+  knitr::kable(digits = 2)
+```
+
+After performing the cross-validation, my proposed regression model had the lowest mean RMSE (283.16g), indicating that it had the best predictive performance among the three models. 
+
+The model that included only length at birth and gestational age performed the worst, with a mean RMSE of 332.23g. This suggests that incorporating additional infant and maternal characteristics may improve the prediction of birthweight. However, the difference in mean RMSE between my proposed model and the interaction model (288.60g) was relatively small, suggesting that the two models had similar predictive performance. 
