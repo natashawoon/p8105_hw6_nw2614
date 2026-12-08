@@ -289,7 +289,51 @@ birthweight_df =
 
 **Checking for missing data**
 ```{r}
+nrow(birthweight_df)
 colSums(is.na(birthweight_df))
 ```
 
 The dataset contains 4,342 observations with no missing values. Upon viewing the data, the baby's sex, father's race, mother's race, and the presence of malformations were converted from numeric variables to factors with descriptive labels. The rest of the variables were kept as numeric variables.
+
+**Proposed Regression Models**
+I selected predictors based on hypothesized relationships between infant and maternal characteristics and resulting birthweight. These variables included `bhead`, `blength`, `gaweeks`, `babysex`, `smoken` and `wtgain`. 
+
+I hypothesized that head circumference and length at birth would be associated weith birthweight, as both are measurements of infant size. I also included gestational age to account for the duration of fetal growth. Infant sex was included to account for potential differences in birthweight between male and female infants. Additionally, I was also interested in maternal characteristics. Thus, maternal smoking and maternal weight gain during pregnancy were included because these characteristics may influence fetal growth. 
+
+Based on these hypothesized relationships, I constructed an additive linear regression model"
+
+```{r}
+birthweight_fit =
+  lm(
+    bwt ~ bhead + blength + gaweeks +
+      babysex + smoken + wtgain,
+    data = birthweight_df
+  )
+
+birthweight_fit |>
+  broom::tidy() |>
+  knitr::kable(digits = 3)
+```
+
+Looking at the results of the model, all six predictors were statistically associated with birthweight after adjusting for the other variables in the motel. 
+
+Head circumference, length at birth, gestational age, female infant sex, and maternal weight gain during pregnancy were positively associated with birthweight, while maternal smoking during pregnancy was negatively associated with birthweight. I decided to retain all six hypothesized predictors in my proposed model for further analysis.
+
+**Plot of model residuals**
+
+```{r}
+birthweight_df |>
+  modelr::add_predictions(birthweight_fit) |>
+  modelr::add_residuals(birthweight_fit) |>
+  ggplot(aes(x = pred, y = resid)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "Residuals against Fitted Birthweight",
+    x = "Fitted birthweight (grams)",
+    y = "Residuals (grams)"
+  )
+```
+
+
+
