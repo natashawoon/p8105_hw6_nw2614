@@ -300,7 +300,7 @@ I selected predictors based on hypothesized relationships between infant and mat
 
 I hypothesized that head circumference and length at birth would be associated with birthweight, as both are measurements of infant size. I also included gestational age to account for the duration of fetal growth. Infant sex was included to account for potential differences in birthweight between male and female infants. Additionally, I was also interested in maternal characteristics. Thus, maternal smoking and maternal weight gain during pregnancy were included because these characteristics may influence fetal growth. 
 
-Based on these hypothesized relationships, I constructed an additive linear regression model"
+Based on these hypothesized relationships, I constructed an additive linear regression model:
 
 ```{r}
 birthweight_fit =
